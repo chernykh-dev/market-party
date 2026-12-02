@@ -19,6 +19,11 @@ namespace MarketParty.Characters.Players.Pickables
             Products.Enqueue(product);
         }
 
+        public Product PeekProduct()
+        {
+            return Products.Peek();
+        }
+
         public Product GetProduct()
         {
             return Products.Dequeue();

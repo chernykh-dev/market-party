@@ -56,8 +56,7 @@ namespace MarketParty.UI
 
         private void TryAgain()
         {
-            StartCoroutine(GameManager.Instance.LoadCurrentSceneAsync(
-                () => GameManager.Instance.ResetGame()));
+            GameManager.Instance.RestartGame();
         }
 
         private void Exit()

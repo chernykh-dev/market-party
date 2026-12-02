@@ -40,6 +40,8 @@ namespace MarketParty.Managers
         private bool _musicSpeedUpped = false;
         private bool _finished = false;
 
+        public bool IsFinished => _finished;
+
         public void Init()
         {
             _timer = START_TIMER;
@@ -87,31 +89,34 @@ namespace MarketParty.Managers
 
         public void ServeCustomer(Customer customer)
         {
+            if (_finished)
+                return;
+
             AddEarnedMoney(customer.TakedProducts * 10);
 
             _servedCustomers++;
             _currentProducts += customer.TakedProducts;
 
-            if (_visitedCustomers == _expectedCustomers)
-            {
-                CalculateLevelPoints();
-            }
+            TryFinishWave();
         }
 
         public void FailCustomer(Customer customer)
         {
+            if (_finished)
+                return;
+
             AddEarnedMoney(-customer.TakedProducts * 10 / 2);
 
             _failedCustomers++;
 
-            if (_visitedCustomers == _expectedCustomers)
-            {
-                CalculateLevelPoints();
-            }
+            TryFinishWave();
         }
 
         public void AddEarnedMoney(int earnedMoney)
         {
+            if (_finished)
+                return;
+
             MoneyManager.Instance.AddMoney(earnedMoney);
 
             _earnedMoney += earnedMoney;
@@ -119,16 +124,27 @@ namespace MarketParty.Managers
 
         public void AddReceivedExperience(int receivedExperience)
         {
+            if (_finished)
+                return;
+
             ExperienceManager.Instance.AddExperience(receivedExperience);
 
             _receivedExperience += receivedExperience;
+        }
+
+        private void TryFinishWave()
+        {
+            if (CustomersSpawner.Instance.HasFinishedSpawning && _visitedCustomers == _expectedCustomers)
+            {
+                CalculateLevelPoints();
+            }
         }
 
         private void CalculateLevelPoints()
         {
             _finished = true;
 
-            var efficientRatio = (float)_currentProducts / _expectedProducts;
+            var efficientRatio = _expectedProducts > 0 ? (float)_currentProducts / _expectedProducts : 0f;
 
             var starsCount = 0;
             var productsToNextStar = new int?();
@@ -136,17 +152,17 @@ namespace MarketParty.Managers
             if (efficientRatio >= 0.5f)
                 starsCount++;
             else
-                productsToNextStar = Mathf.CeilToInt(_expectedProducts * 0.5f);
+                productsToNextStar = Mathf.CeilToInt(_expectedProducts * 0.5f) - _currentProducts;
 
             if (efficientRatio >= 0.75f)
                 starsCount++;
             else if (!productsToNextStar.HasValue)
-                productsToNextStar = Mathf.CeilToInt(_expectedProducts * 0.75f);
+                productsToNextStar = Mathf.CeilToInt(_expectedProducts * 0.75f) - _currentProducts;
 
             if (efficientRatio >= 0.95f)
                 starsCount++;
             else if (!productsToNextStar.HasValue)
-                productsToNextStar = Mathf.CeilToInt(_expectedProducts * 0.95f);
+                productsToNextStar = Mathf.CeilToInt(_expectedProducts * 0.95f) - _currentProducts;
 
             if (starsCount > 0)
             {
