@@ -20,6 +20,7 @@ namespace MarketParty.Managers
         [SerializeField]
         private List<float> _waveRatios;
 
+        private Coroutine _restart;
         private int _currentWave = 1;
         private float _addedTime = 0;
         private Dictionary<int, List<WaveObjectActivator>> _waveObjects = new Dictionary<int, List<WaveObjectActivator>>();
@@ -80,33 +81,20 @@ namespace MarketParty.Managers
             }
         }
 
-        public IEnumerator LoadCurrentSceneAsync(Action onComplete)
+        public void RestartGame()
         {
-            // Start loading the scene in the background
-            var asyncLoad = SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().name);
-
-            // Optional: prevent the scene from activating immediately
-            // This is useful for creating a loading screen that waits for a user action or an animation
-            // asyncLoad.allowSceneActivation = false;
-
-            // Wait until the asynchronous scene fully loads (reaches 90%)
-            while (!asyncLoad.isDone)
+            if (_restart == null)
             {
-                // You can use asyncLoad.progress to update a loading bar
-                // float progress = Mathf.Clamp01(asyncLoad.progress / 0.9f);
-                // Debug.Log("Loading progress: " + progress * 100 + "%");
-
-                yield return null;
+                _restart = StartCoroutine(ReloadAndReset());
             }
+        }
 
-            asyncLoad.allowSceneActivation = true;
+        private IEnumerator ReloadAndReset()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().name);
 
-            yield return null;
-
-            onComplete?.Invoke();
-
-            // If allowSceneActivation was set to false, set it to true when you want the scene to switch
-            // asyncLoad.allowSceneActivation = true;
+            ResetGame();
+            _restart = null;
         }
 
         private void ActivateWave(int wave)

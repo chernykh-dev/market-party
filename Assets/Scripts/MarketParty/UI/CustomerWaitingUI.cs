@@ -1,5 +1,4 @@
-﻿using System;
-using MarketParty.Characters;
+﻿using MarketParty.Managers;
 using MarketParty.Characters.Customers;
 using UnityEngine;
 using UnityEngine.UI;
@@ -26,6 +25,9 @@ namespace MarketParty.UI
 
         private void Update()
         {
+            if (LevelManager.Instance.IsFinished)
+                return;
+
             if (_timer >= _waitingTime)
             {
                 NotWaiting();

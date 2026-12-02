@@ -46,46 +46,41 @@ namespace MarketParty.Interactables
 
         public bool LongInteract(PlayerHands playerHands)
         {
-            if (playerHands.CurrentPickable is not EmptyHands emptyHands)
+            if (playerHands.CurrentPickable is not EmptyHands)
                 return false;
 
-            // todo copy of LongInteract(Player).
-            if (_customers.Count > 0)
-            {
-                var customer = _customers.Dequeue();
+            if (LevelManager.Instance.IsFinished || _customers.Count == 0 || !_customers.Peek().IsReadyForCheckout)
+                return false;
 
-                customer.ServeCustomer();
+            var customer = _customers.Dequeue();
+            customer.ServeCustomer();
 
-                LevelManager.Instance.AddReceivedExperience(20);
-
-                LevelManager.Instance.ServeCustomer(customer);
-
-                var customersList = _customers.ToList();
-
-                for (var i = 0; i < customersList.Count; i++)
-                {
-                    customersList[i].MoveInQueue(Instantiate(_customersEnterPoint,
-                        _customersEnterPoint.transform.position - Vector3.right * i * 0.5f,
-                        Quaternion.identity));
-                }
-            }
+            LevelManager.Instance.AddReceivedExperience(20);
+            LevelManager.Instance.ServeCustomer(customer);
+            RepositionQueue();
 
             return true;
         }
 
         public void RemoveCustomer(Customer customer)
         {
-            var newCustomers = _customers.ToList();
-            newCustomers.Remove(customer);
-            _customers = new Queue<Customer>(newCustomers);
+            var remainingCustomers = _customers.ToList();
+            if (!remainingCustomers.Remove(customer))
+                return;
 
+            _customers = new Queue<Customer>(remainingCustomers);
             LevelManager.Instance.FailCustomer(customer);
+            RepositionQueue();
+        }
 
-            for (var i = 0; i < newCustomers.Count; i++)
+        private void RepositionQueue()
+        {
+            var index = 0;
+            foreach (var customer in _customers)
             {
-                newCustomers[i].MoveInQueue(Instantiate(_customersEnterPoint,
-                    _customersEnterPoint.transform.position - Vector3.right * i * 0.5f,
-                    Quaternion.identity));
+                var position = _customersEnterPoint.transform.position - Vector3.right * index * 0.5f;
+                customer.MoveInQueue(Instantiate(_customersEnterPoint, position, Quaternion.identity));
+                index++;
             }
         }
     }

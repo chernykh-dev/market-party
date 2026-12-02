@@ -134,8 +134,6 @@ namespace MarketParty.Interactables
             if (playerHands.CurrentPickable is not StorageBox storageBox)
                 return false;
 
-            var player = playerHands.Player;
-
             if (IsFull())
             {
                 // todo возможно это побочный эффект.
@@ -148,16 +146,12 @@ namespace MarketParty.Interactables
                 return false;
             }
 
-            var product = storageBox.GetProduct();
-
-            if (product.ProductTag != _productTag)
+            if (storageBox.PeekProduct().ProductTag != _productTag)
             {
                 return false;
             }
 
-            AddProduct(product);
-
-            // AddProduct(player.transform);
+            AddProduct(storageBox.GetProduct());
             LevelManager.Instance.AddReceivedExperience(10);
 
             return true;

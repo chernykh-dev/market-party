@@ -32,6 +32,8 @@ namespace MarketParty.Characters.Customers
 
         public int ExpectedProducts => _expectedProducts;
 
+        public bool IsReadyForCheckout { get; private set; }
+
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
@@ -40,14 +42,13 @@ namespace MarketParty.Characters.Customers
             QueuePoint = GetComponentInChildren<CustomerQueuePoint>();
 
             _agent.avoidancePriority = Random.Range(0, 100);
+            _expectedProducts = Random.Range(1, 4);
+
+            LevelManager.Instance.AddCustomer(this);
         }
 
         private void Start()
         {
-            _expectedProducts = Random.Range(1, 4);
-
-            LevelManager.Instance.AddCustomer(this);
-
             MoveTo(PlacesManager.Instance.EnterTransform);
         }
 
@@ -55,7 +56,7 @@ namespace MarketParty.Characters.Customers
         {
             _characterAnimator.SetVelocity(_agent.velocity.sqrMagnitude);
 
-            if (_agent.remainingDistance > 0.1f || _isInteracting)
+            if (_agent.pathPending || _agent.remainingDistance > 0.1f || _isInteracting)
             {
                 return;
             }
@@ -88,11 +89,14 @@ namespace MarketParty.Characters.Customers
             {
                 _isInteracting = true;
 
-                _customerWaitingUI = Instantiate(_customerWaitingUIPrefab, transform);
+                IsReadyForCheckout = true;
 
-                _customerWaitingUI.transform.position = transform.position + transform.up * 1f;
-
-                _customerWaitingUI.Setup(this);
+                if (!_customerWaitingUI)
+                {
+                    _customerWaitingUI = Instantiate(_customerWaitingUIPrefab, transform);
+                    _customerWaitingUI.transform.position = transform.position + transform.up * 1f;
+                    _customerWaitingUI.Setup(this);
+                }
 
                 return;
             }
@@ -163,6 +167,8 @@ namespace MarketParty.Characters.Customers
 
             var queuePointToDestroy = _targetTransform;
 
+            IsReadyForCheckout = false;
+            _isInteracting = true;
             MoveTo(PlacesManager.Instance.ExitTransform);
 
             Destroy(queuePointToDestroy.gameObject);
@@ -170,7 +176,11 @@ namespace MarketParty.Characters.Customers
 
         public void MoveInQueue(CustomerQueuePoint queuePoint)
         {
+            var previousQueuePoint = _targetTransform;
+            IsReadyForCheckout = false;
+            _isInteracting = false;
             MoveTo(queuePoint.transform);
+            Destroy(previousQueuePoint.gameObject);
         }
 
         public void FailCustomer()
@@ -181,6 +191,8 @@ namespace MarketParty.Characters.Customers
 
             var queuePointToDestroy = _targetTransform;
 
+            IsReadyForCheckout = false;
+            _isInteracting = true;
             MoveTo(PlacesManager.Instance.ExitTransform);
 
             Destroy(queuePointToDestroy.gameObject);

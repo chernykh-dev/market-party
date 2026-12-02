@@ -1,4 +1,4 @@
-﻿using System;
+﻿using MarketParty.Managers;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -24,6 +24,8 @@ namespace MarketParty
 
         private int _currentCustomersCount = 0;
         private int _customersCount = 0;
+
+        public bool HasFinishedSpawning => _currentCustomersCount >= _customersCount;
 
         private Transform _spawnPoint;
 
@@ -52,6 +54,11 @@ namespace MarketParty
 
         private void Update()
         {
+            if (HasFinishedSpawning || LevelManager.Instance.IsFinished)
+            {
+                return;
+            }
+
             _spawnTime += Time.deltaTime;
 
             if (_spawnTime > _spawnTimeout)
@@ -71,11 +78,6 @@ namespace MarketParty
             Instantiate(_customerPrefab, spawnPoint, Quaternion.identity);
 
             _currentCustomersCount++;
-
-            if (_currentCustomersCount == _customersCount)
-            {
-                Destroy(this);
-            }
         }
 
         private void ResetSpawnTimer()
